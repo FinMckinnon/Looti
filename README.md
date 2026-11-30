@@ -12,7 +12,8 @@
 <strong>Watchlist</strong>: Add the items you're farming and get a sound, a star and a highlight when they drop<br>
 <strong>Filtering</strong>: Whitelist/blacklist items by ID, link, name or category (gear, consumables, crafting mats, BoE/BoP, and more)<br>
 <strong>Rarity Control</strong>: Set a minimum item quality so junk stays hidden<br>
-<strong>Display</strong>: Toggle icons, quantities, bag totals, item level, rarity colours, text outlines, scroll direction, and background visibility<br>
+<strong>Display</strong>: Toggle icons, quantities, bag totals, item level, rarity colours, text outlines, fonts, scroll direction, and background visibility<br>
+<strong>Session Tracker</strong>: Keeps a list of the loot you pick up and what it sells for, until you start a new session<br>
 <strong>Every Version</strong>: Retail, Classic Era & Hardcore, Mists of Pandaria Classic, Anniversary and WoW Forever, in every client language<br>
 
 
@@ -61,6 +62,7 @@ To install Looti, download **Looti.zip** then place it into your Addons folder f
 - <span style="font-size: 14px;"><strong>Bag Totals</strong>: See how many you now have in your bags next to what you looted, like Copper Ore x3 (27).</span>
 - <span style="font-size: 14px;"><strong>Toggle Icons</strong>: Remove item icons for a minimalist look, or change their size.</span>
 - <span style="font-size: 14px;"><strong>Hide Icon Borders</strong>: Zoom icons past the default Blizzard border, with a thin black border in its place.</span>
+- <span style="font-size: 14px;"><strong>Font</strong>: Pick the font the notifications use, from any font in the game or one another addon shares through SharedMedia.</span>
 - <span style="font-size: 14px;"><strong>Text Outline</strong>: Add a normal or thick outline so the text stands out against busy backgrounds.</span>
 - <span style="font-size: 14px;"><strong>Item Level & Upgrades</strong>: Show the item level on gear, with a green arrow when it's better than what you have equipped.</span>
 - <span style="font-size: 14px;"><strong>Rarity Colours</strong>: Show item names in their rarity colour, or plain white.</span>
@@ -86,6 +88,9 @@ To install Looti, download **Looti.zip** then place it into your Addons folder f
 
 <span style="font-size: 14px;"><strong>Watchlist</strong>: Items on your watchlist always show, whatever your rarity filter, and play a sound, get a star and a highlight when they drop. Each of the three can be turned off.</span>
 
+- <span style="font-size: 14px;"><strong>Custom Sound</strong>: Put your own <strong>watchlist.mp3</strong> in Looti's Sounds folder to replace the sound, then restart the game.</span>
+- <span style="font-size: 14px;"><strong>Mute in Raids</strong>: Turn the watchlist sound off while you are in a raid group.</span>
+
 <span style="font-size: 14px;"><span>Filter whole groups of items at once:</span>
 
 - <span style="font-size: 13px;">Quest Items & Keys</span>
@@ -96,6 +101,16 @@ To install Looti, download **Looti.zip** then place it into your Addons folder f
 - <span style="font-size: 13px;">Bind on Equip (BoE) & Bind on Pickup (BoP)</span>
 
 <span style="font-size: 14px;">So if you only want to see BoEs, quest items or crafting mats, you can.</span>
+
+---
+
+#### <span style="font-size: 18px;"><strong>Session Tracker</strong></span>
+
+- <span style="font-size: 14px;"><strong>Loot List</strong>: Open it from the settings or type <strong>/lootisession</strong>. Every item this character loots that sells to a vendor is listed with its count and value. Sort it by total value, price each, quantity or rarity, hover an item for its tooltip, or shift-click it into chat.</span>
+- <span style="font-size: 14px;"><strong>Gold Total</strong>: The value of the whole list sits at the top. Tick <strong>Include money looted</strong> to add the gold you picked up.</span>
+- <span style="font-size: 14px;"><strong>Start New Session</strong>: The list is kept between logins until you press the refresh button at the top of the window.</span>
+- <span style="font-size: 14px;"><strong>Window Look</strong>: On the Session tab of /looti, set the background opacity, turn the Blizzard border off, and fade the window when your mouse is away. It opens where you left it, at the size you left it.</span>
+- <span style="font-size: 14px;"><strong>Minimise</strong>: Shrink the window to a small bar that just shows the value, and expand it again when you need the list. The bar uses the same opacity, border and fade settings, and the window can open downwards or upwards from it. Open, closed or minimised, it stays that way after you log out.</span>
 
 ---
 

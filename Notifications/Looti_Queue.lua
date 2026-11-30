@@ -153,7 +153,7 @@ local function Show(itemData, currencyData)
         StartClock(row)
     end
 
-    L.Features.OnNotify(itemData)
+    L.Watchlist.OnNotify(itemData)
 end
 
 -- input: nothing

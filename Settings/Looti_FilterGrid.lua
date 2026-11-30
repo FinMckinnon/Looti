@@ -3,9 +3,6 @@ local ADDON, L = ...
 
 L.FilterGrid = {}
 
-local ICON_SIZE = 24
-local ROW_HEIGHT = 32
-
 -- Rows shown before the list scrolls.
 local MAX_VISIBLE_ROWS = 5
 
@@ -28,38 +25,12 @@ end
 
 -- input: a parent container, an item id, and a remove callback
 -- output: nothing
--- Adds one row showing an item's icon, name and id.
+-- Adds one row showing an item's icon, name and id, with a Remove button.
 local function AddRow(parent, itemID, onRemove)
-    local AceGUI = L.AceGUI
-
-    local row = AceGUI:Create("SimpleGroup")
-    row:SetLayout("Flow")
-    row:SetFullWidth(true)
-    row:SetHeight(ROW_HEIGHT)
-    parent:AddChild(row)
-
-    local icon = AceGUI:Create("Icon")
-    icon:SetImageSize(ICON_SIZE, ICON_SIZE)
-    icon:SetWidth(ICON_SIZE + 8)
-    row:AddChild(icon)
-
-    local label = AceGUI:Create("Label")
-    label:SetRelativeWidth(0.6)
-    label:SetText(tostring(itemID))
-    row:AddChild(label)
+    local row = L.UI.ItemRow(parent, itemID, " |cff888888" .. itemID .. "|r")
 
     L.UI.Button(row, L.Text.BUTTON_REMOVE, 80, function()
         onRemove(itemID)
-    end)
-
-    L.ItemCache.Resolve(itemID, function()
-        local name, _, _, _, _, _, _, _, _, texture = L.Compat.GetItemInfo(itemID)
-        if name then
-            label:SetText(name .. " |cff888888" .. itemID .. "|r")
-        end
-        if texture then
-            icon:SetImage(texture)
-        end
     end)
 end
 

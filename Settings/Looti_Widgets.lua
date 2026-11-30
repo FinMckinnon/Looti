@@ -19,6 +19,10 @@ local BARE_CONTENT_BOTTOM = 16
 -- Gap between the controls in a centred row.
 local CENTRED_ROW_SPACING = 8
 
+-- Icon and row size in an item list.
+local ITEM_ICON_SIZE = 24
+local ITEM_ROW_HEIGHT = 32
+
 -- input: an AceGUI content frame and its children
 -- output: nothing
 -- Layout "LootiCentredRow": one row, centred horizontally.
@@ -220,17 +224,26 @@ local function SetBottomBarShown(window, shown)
     window.content.height = window.frame:GetHeight() - FRAME_CONTENT_TOP - bottom
 end
 
--- input: a title, a subtitle or nil, a width, a height, and a close callback
+-- input: a title, a subtitle or nil, a width, a height, a close callback, and
+--        optionally a saved table to keep the window's size and position in
 -- output: the AceGUI Frame
 -- Creates a window whose minimum size is clamped to the size given. Without a
 -- subtitle the window has no status bar or Close button.
-function L.UI.Window(title, subtitle, width, height, onClose)
+function L.UI.Window(title, subtitle, width, height, onClose, saved)
     local window = AceGUI:Create("Frame")
     window:SetTitle(title)
     window:SetStatusText(subtitle or "")
     window:SetLayout("Flow")
     window:SetWidth(width)
     window:SetHeight(height)
+
+    -- AceGUI writes the size and position into this table as the window is
+    -- moved or resized, and opens it there next time.
+    if saved then
+        saved.width = saved.width or width
+        saved.height = saved.height or height
+        window:SetStatusTable(saved)
+    end
 
     local raw = window.frame or window
     L.Compat.SetMinSize(raw, width, height)
@@ -258,9 +271,10 @@ function L.UI.ContentHeight(container)
     return content.height or content:GetHeight() or 0
 end
 
--- input: a parent container using the "Fill" layout
+-- input: a parent container using the "Fill" or "Flow" layout
 -- output: the AceGUI ScrollFrame
--- Adds a scrolling area that fills the parent.
+-- Adds a scrolling area that fills the parent, or under "Flow" the room left
+-- below the controls before it.
 function L.UI.Scroll(parent)
     local scroll = AceGUI:Create("ScrollFrame")
     scroll:SetLayout("Flow")
@@ -269,4 +283,61 @@ function L.UI.Scroll(parent)
 
     parent:AddChild(scroll)
     return scroll
+end
+
+-- input: an icon or label widget and an item id
+-- output: nothing
+-- Shows the item's tooltip on mouseover, and links it in chat on a shift-click
+-- (or whatever the game's own modified clicks do, such as ctrl to try it on).
+local function LinkItem(widget, itemID)
+    widget:SetCallback("OnEnter", function()
+        GameTooltip:SetOwner(widget.frame, "ANCHOR_RIGHT")
+        GameTooltip:SetHyperlink("item:" .. itemID)
+        GameTooltip:Show()
+    end)
+    widget:SetCallback("OnLeave", function()
+        GameTooltip:Hide()
+    end)
+    widget:SetCallback("OnClick", function()
+        local _, link = L.Compat.GetItemInfo(itemID)
+        if link then
+            HandleModifiedItemClick(link)
+        end
+    end)
+end
+
+-- input: a parent container, an item id, and text to follow the item's name
+-- output: the row group and its label, so a caller can add controls or resize the label
+-- Adds one row showing an item's icon and name, filled in once the client knows
+-- the item. Both show its tooltip and can be shift-clicked into chat.
+function L.UI.ItemRow(parent, itemID, suffix)
+    local row = AceGUI:Create("SimpleGroup")
+    row:SetLayout("Flow")
+    row:SetFullWidth(true)
+    row:SetHeight(ITEM_ROW_HEIGHT)
+    parent:AddChild(row)
+
+    local icon = AceGUI:Create("Icon")
+    icon:SetImageSize(ITEM_ICON_SIZE, ITEM_ICON_SIZE)
+    icon:SetWidth(ITEM_ICON_SIZE + 8)
+    LinkItem(icon, itemID)
+    row:AddChild(icon)
+
+    local label = AceGUI:Create("InteractiveLabel")
+    label:SetRelativeWidth(0.6)
+    label:SetText(suffix)
+    LinkItem(label, itemID)
+    row:AddChild(label)
+
+    L.ItemCache.Resolve(itemID, function()
+        local name, _, _, _, _, _, _, _, _, texture = L.Compat.GetItemInfo(itemID)
+        if name then
+            label:SetText(name .. suffix)
+        end
+        if texture then
+            icon:SetImage(texture)
+        end
+    end)
+
+    return row, label
 end

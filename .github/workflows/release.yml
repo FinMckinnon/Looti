@@ -31,7 +31,7 @@ jobs:
           # Copy only the files the game loads, plus the licence and readme.
           # Tests, editor settings and workflows stay out of the release.
           mkdir Looti
-          cp -r Looti.toc Looti_Test.lua Core Features Libs Locale Media Notifications Settings LICENSE README.md Looti/
+          cp -r Looti.toc Looti_Test.lua Core Features Libs Locale Media Notifications Settings Sounds LICENSE README.md Looti/
           zip -r Looti.zip Looti
 
       - name: Attach zip to the release

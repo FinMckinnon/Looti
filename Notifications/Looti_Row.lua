@@ -188,8 +188,17 @@ local function ApplyLayout(row)
         row.text:SetScale(scale)
 
         local font, size = GameFontHighlight:GetFont()
+        if config.textFont ~= "DEFAULT" then
+            font = config.textFont
+        end
         local outline = config.textOutline ~= "NONE" and config.textOutline or ""
-        row.text:SetFont(font, size, outline)
+        -- A font from an addon that's since been removed fails to load (Retail
+        -- raises an error, the rest return false); fall back to the game's so
+        -- the text doesn't vanish.
+        local ok, loaded = pcall(row.text.SetFont, row.text, font, size, outline)
+        if not (ok and loaded) then
+            row.text:SetFont(GameFontHighlight:GetFont(), size, outline)
+        end
     end
 
     if config.showIcon then

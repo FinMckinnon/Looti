@@ -84,6 +84,7 @@ end
 -- Writes the staged settings back, leaving the window open.
 function L.Panel.Save()
     Commit()
+    L.Session.ApplyLook()
     L.Util.Print(L.Text.MSG_SAVED, "update")
 end
 
@@ -113,6 +114,7 @@ function L.Panel.Open()
 
     local AceGUI = L.AceGUI
     Stage()
+    L.Const.AddSharedFonts()
 
     window = L.UI.Window(L.Text.ADDON_NAME, nil,
         L.Const.FRAME.PANEL_WIDTH, L.Const.FRAME.PANEL_HEIGHT, function(self)

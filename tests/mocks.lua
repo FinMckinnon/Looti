@@ -1,6 +1,6 @@
 -- Mock WoW client and AceGUI, enough to load Looti outside the game.
 -- Returns the addon table, the frames created, the sounds played, and a check helper.
-local M = { failures = 0, allFrames = {}, played = {}, bagCounts = {}, unusable = {} }
+local M = { failures = 0, allFrames = {}, played = {}, bagCounts = {}, unusable = {}, sellPrices = {} }
 
 function M.check(cond, msg)
     if cond then print("  ok   " .. msg) else M.failures = M.failures + 1; print("  FAIL " .. msg) end
@@ -14,6 +14,9 @@ local FALLBACK = { __index = function(_, k) if type(k) == "string" and k:match("
 local function Region(kind, parent)
     local r = { kind = kind or "Texture", shown = true, points = {}, parent = parent }
     function r:SetPoint(...) self.points[#self.points + 1] = { ... } end
+    function r:GetPoint() local p = self.points[1] or {}; return p[1], p[2], p[3], p[4], p[5] end
+    function r:GetRegions() return table.unpack(self.regions or {}) end
+    function r:GetDrawLayer() return self.layer end
     function r:ClearAllPoints() self.points = {} end
     function r:Show() self.shown = true end
     function r:Hide() self.shown = false end
@@ -25,9 +28,17 @@ local function Region(kind, parent)
     function r:SetColorTexture(...) self.color = { ... } end
     function r:SetText(t) self.text = t end
     function r:SetTextColor(...) self.textColor = { ... } end
-    function r:SetFont(...) self.font = { ... } end
+    -- Like the client: false for a font file that isn't there.
+    function r:SetFont(file, ...) if file == "Missing" then return false end self.font = { file, ... }; return true end
     function r:SetTexCoord(...) self.texCoord = { ... } end
     function r:SetAlpha(a) self.alpha = a end
+    function r:GetAlpha() return self.alpha or 1 end
+    function r:GetTop() return self.top end
+    function r:GetLeft() return self.left end
+    function r:GetBottom() return self.bottom end
+    function r:IsMouseOver() return self.mouseOver end
+    function r:SetBackdropColor(...) self.backdrop = { ... } end
+    function r:SetBackdropBorderColor(...) self.border = { ... } end
     function r:EnableMouse(v) self.mouse = v end
     -- Blocked in combat for every frame, so Looti must never call it.
     function r:SetPropagateMouseClicks() error("ADDON_ACTION_BLOCKED: SetPropagateMouseClicks") end
@@ -36,6 +47,8 @@ local function Region(kind, parent)
     function r:GetHeight() return self.h or 0 end
     function r:GetWidth() return self.w or 0 end
     function r:SetSize(w, h) self.w, self.h = w, h end
+    function r:SetParent(p) self.parent = p end
+    function r:GetFrameLevel() return 1 end
     function r:CreateTexture(...) local t = Region("Texture", self); t.args = { ... }; return t end
     function r:CreateFontString() return Region("FontString", self) end
     function r:RegisterEvent(e) self.events = self.events or {}; self.events[e] = true end
@@ -46,7 +59,7 @@ local function Region(kind, parent)
     return setmetatable(r, FALLBACK)
 end
 
-CreateFrame = function(kind, name, parent) local f = Region(kind or "Frame", parent); allFrames[#allFrames + 1] = f; return f end
+CreateFrame = function(kind, name, parent, template) local f = Region(kind or "Frame", parent); f.template = template; allFrames[#allFrames + 1] = f; return f end
 UIParent = Region("Frame")
 DEFAULT_CHAT_FRAME = { AddMessage = function(_, m) print("  chat: " .. m) end }
 SlashCmdList = {}
@@ -59,6 +72,8 @@ C_TradeSkillUI = { GetItemReagentQualityInfo = function(item) assert(type(item) 
 function GameTooltip:SetOwner(owner) self.owner = owner end
 function GameTooltip:IsOwned(f) return self.owner == f end
 function GameTooltip:SetHyperlink(l) self.link = l end
+-- Records the link a modified click would put in chat.
+HandleModifiedItemClick = function(link) M.chatLink = link; return true end
 function GameTooltip:SetCurrencyByID(id) self.currency = id end
 GetTime = function() return 0 end
 wipe = function(t) for k in pairs(t) do t[k] = nil end return t end
@@ -66,6 +81,9 @@ strtrim = function(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end
 StaticPopupDialogs = {}
 StaticPopup_Show = noop
 PlaySound = function(id, channel) played[#played + 1] = { id, channel } end
+-- Plays and reports true only when M.customSound says the file is there.
+PlaySoundFile = function(path, channel) if M.customSound then played[#played + 1] = { path, channel } end return M.customSound end
+IsInRaid = function() return M.inRaid end
 
 -- Items: name, link, rarity, base level, equipLoc, icon, classID, bindType, detailed level
 M.ITEMS = {
@@ -85,7 +103,7 @@ C_Item = {
     GetItemInfo = function(item)
         local d = ITEMS[IdOf(item)]
         if not d then return nil end
-        return d[1], LinkFor(IdOf(item)), d[2], d[3], 0, "", "", 1, d[4], d[5], 0, d[6], 0, d[7]
+        return d[1], LinkFor(IdOf(item)), d[2], d[3], 0, "", "", 1, d[4], d[5], M.sellPrices[IdOf(item)] or 0, d[6], 0, d[7]
     end,
     GetItemQualityColor = function(q) return q / 10, 0.5, 1 - q / 10 end,
     IsEquippableItem = function(item) return ITEMS[IdOf(item)][4] ~= "" end,
@@ -123,6 +141,7 @@ local function FakeWidget(kind)
     function w:SetJustifyH(j) self.justify = j end
     function w:SetTitle(t) self.title = t end
     function w:SetStatusText(t) self.statustext:SetText(t) end
+    function w:SetStatusTable(t) self.status = t; self.frame.w, self.frame.h = t.width, t.height end
     function w:Hide() self:Fire("OnClose") end
     if kind == "Frame" then
         local statusBar = Region("Button"); statusBar.obj = w
@@ -141,7 +160,7 @@ M.AceGUI = {
     Release = function(_, w) released[#released + 1] = w end,
 }
 local AceGUI = M.AceGUI
-LibStub = function() return AceGUI end
+LibStub = function(name) if name == "AceGUI-3.0" then return AceGUI end end
 
 
 -- input: the locale's client strings

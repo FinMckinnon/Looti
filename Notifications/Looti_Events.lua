@@ -111,7 +111,6 @@ function L.Events.Present(link, quantity, forceWatched, previewBagCount)
 
     itemData.previewBagCount = previewBagCount
     L.Queue.Add(itemData, nil)
-    L.Features.OnRecord(itemData, nil)
 end
 
 -- input: an item link, a quantity, and whether the chat backstop saw it
@@ -123,6 +122,7 @@ function L.Events.NotifyLoot(link, quantity, fromChat)
     end
 
     L.ItemCache.Resolve(link, function(resolved)
+        L.Session.Record(resolved, quantity)
         L.Events.Present(resolved, quantity)
     end)
 end
@@ -229,7 +229,7 @@ local function HandleMoney(message)
     end
 
     L.Queue.Add(nil, L.Events.MoneyData(copper))
-    L.Features.OnRecord(nil, copper)
+    L.Session.RecordMoney(copper)
 end
 
 -- input: a chat message

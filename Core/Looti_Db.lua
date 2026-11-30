@@ -46,8 +46,15 @@ L.Db.ConfigDefault = {
     watchlistSound = true,
     watchlistStar = true,
     watchlistHighlight = true,
-    -- Reserved for a feature that is not built yet, see Features/Looti_Stubs.lua.
-    sessionTrackerEnabled = false,
+    watchlistMuteInRaid = false,
+    textFont = "DEFAULT",
+    -- Session window.
+    sessionBackgroundAlpha = 1,
+    sessionBorder = true,
+    sessionFade = true,
+    sessionFadeDelay = 5,
+    sessionFadeAlpha = 0.3,
+    sessionExpand = "down",
 }
 
 -- Saved values the settings panel does not own: position belongs to the mover,
@@ -99,6 +106,8 @@ function L.Db.Load()
 
     LootiConfig = L.Util.ApplyDefaults(LootiConfig, L.Db.ConfigDefault)
     LootiFilters = L.Util.ApplyDefaults(LootiFilters, L.Db.NewFilters())
+    LootiSession = L.Util.ApplyDefaults(LootiSession, { items = {}, money = 0, includeMoney = false, sortBy = "total", window = {},
+        shown = false, minimised = false })
 
     if tooOld then
         -- Settings only. Filter lists are hand-curated and survive the upgrade.

@@ -85,7 +85,7 @@ check(watchSection.title == L.Text.LIST_WATCHLIST, "third section is the watchli
 local edit = Find(watchSection, function(w) return w.type == "Button" end)[1]
 check(edit and not edit.disabled, "watchlist Edit button present")
 local toggles = Find(watchSection, function(w) return w.type == "CheckBox" end)
-check(#toggles == 3, "watchlist section has sound, star and highlight toggles")
+check(#toggles == 4, "watchlist section has sound, mute in raid, star and highlight toggles")
 check(toggles[1].label == L.Text.LABEL_WATCH_SOUND and toggles[1].value == true, "sound toggle defaults on")
 toggles[1]:Fire("OnValueChanged", false)
 L.Panel.Save()
@@ -197,6 +197,23 @@ LootiConfig.textOutline = "THICKOUTLINE"
 local outlined = L.Rows.Acquire()
 check(outlined.text.font[3] == "THICKOUTLINE", "thick outline applied")
 LootiConfig.textOutline = "NONE"
+check(outlined.text.font[1] == "Fonts\\FRIZQT__.TTF", "game font by default")
+LootiConfig.textFont = "Fonts\\MORPHEUS.TTF"
+local styled = L.Rows.Acquire()
+check(styled.text.font[1] == "Fonts\\MORPHEUS.TTF" and styled.text.font[2] == 12, "chosen font at the game's size")
+LootiConfig.textFont = "Missing"
+local missing = L.Rows.Acquire()
+check(missing.text.font[1] == "Fonts\\FRIZQT__.TTF", "a font that won't load falls back to the game's")
+LootiConfig.textFont = "DEFAULT"
+check(#L.Const.FONT_ORDER == 18 and L.Const.FONT_NAMES["Fonts\\FRIZQT__.TTF"] == "Friz Quadrata", "every game font is listed")
+local sharedMedia = { List = function() return { "Expressway", "Friz Copy" } end,
+    Fetch = function(_, _, name) return name == "Expressway" and "Interface\\AddOns\\SharedMedia\\expressway.ttf" or "Fonts\\FRIZQT__.TTF" end }
+local realLibStub = LibStub
+LibStub = function(name, silent) if name == "LibSharedMedia-3.0" then return sharedMedia end return realLibStub(name, silent) end
+L.Const.AddSharedFonts()
+L.Const.AddSharedFonts()
+check(#L.Const.FONT_ORDER == 19 and L.Const.FONT_NAMES["Interface\\AddOns\\SharedMedia\\expressway.ttf"] == "Expressway", "fonts shared by other addons are added once, game ones not twice")
+LibStub = realLibStub
 
 check(counted.icon.texCoord[1] == 0 and not counted.iconBorder.shown, "icon not zoomed and no border by default")
 LootiConfig.iconZoom = true
@@ -364,13 +381,214 @@ C_Timer.NewTicker = realTicker
 
 print("Sound")
 for k in pairs(played) do played[k] = nil end
-L.Features.OnNotify(gear)
+L.Watchlist.OnNotify(gear)
 check(#played == 1 and played[1][1] == 8959 and played[1][2] == "Master", "watched item plays the raid warning sound")
 for k in pairs(played) do played[k] = nil end
-L.Features.OnNotify(junk); L.Features.OnNotify(nil)
+M.customSound = true
+L.Watchlist.OnNotify(gear)
+check(#played == 1 and played[1][1] == L.Const.WATCH_SOUND_FILE, "Sounds\\watchlist.mp3 replaces it when present")
+M.customSound = nil
+for k in pairs(played) do played[k] = nil end
+L.Watchlist.OnNotify(junk); L.Watchlist.OnNotify(nil)
 check(#played == 0, "unwatched item and money are silent")
+M.inRaid = true
+L.Watchlist.OnNotify(gear)
+check(#played == 1, "still plays in a raid group by default")
+LootiConfig.watchlistMuteInRaid = true
+for k in pairs(played) do played[k] = nil end
+L.Watchlist.OnNotify(gear)
+check(#played == 0, "muted in a raid group")
+M.inRaid = nil
+L.Watchlist.OnNotify(gear)
+check(#played == 1, "mute in raid leaves solo play alone")
+LootiConfig.watchlistMuteInRaid = false
+for k in pairs(played) do played[k] = nil end
 LootiConfig.watchlistSound = false
-L.Features.OnNotify(gear)
+L.Watchlist.OnNotify(gear)
 check(#played == 0, "sound toggle off silences it")
+LootiConfig.watchlistSound = true
+
+print("Session")
+L.Queue.Add = realAdd
+wipe(LootiSession.items)
+M.sellPrices[1002], M.sellPrices[1001], M.sellPrices[1005] = 150, 4, 2
+L.Events.NotifyLoot(LinkFor(1002), 7)
+L.Events.NotifyLoot(LinkFor(1001), 1)
+L.Events.NotifyLoot(LinkFor(1002), 6, true)
+local tigerseye = LootiSession.items[1002]
+check(tigerseye and tigerseye.count == 13 and tigerseye.value == 1950, "loot adds up count and vendor value")
+L.Events.Present(LinkFor(1003), 1)
+check(LootiSession.items[1003] == nil, "the preview is not recorded")
+L.Events.NotifyLoot(LinkFor(1004), 3)
+check(LootiSession.items[1004] == nil, "an item with no vendor price, like a quest item, is left out")
+created = {}
+SlashCmdList["LOOTISESSION"]()
+local sessionWindow = created[1]
+check(L.Session.IsOpen() and sessionWindow.type == "Frame", "/lootisession opens the window")
+local total, totalGap, rule, sortBy, moneyBox, gap, list = table.unpack(sessionWindow.children)
+check(sessionWindow.status == LootiSession.window and LootiSession.window.width == 360 and LootiSession.window.height == 300, "size and position kept in the saved session, starting at the default size")
+check(totalGap.height == 6 and rule.type == "Heading" and gap.type == "SimpleGroup" and gap.height == 10, "a gap and hairline under the total, and a gap under the tickbox")
+local newSession, closeCross
+for _, f in ipairs(allFrames) do
+    if f.scripts and f.scripts.OnClick == L.Session.Clear then newSession = f end
+    if f.template == "UIPanelCloseButton" then closeCross = f end
+end
+check(newSession and newSession.shown and newSession.parent == sessionWindow.frame and closeCross and closeCross.shown, "close cross and new session button sit on the window")
+check(total.text == "Value: 1954c", "total vendor value: " .. tostring(total.text))
+check(list.type == "ScrollFrame" and list.height == nil, "list scrolls and fills the window")
+local firstRow = list.children[1]
+check(#list.children == 2 and firstRow.children[2].text == "Tigerseye x13  1950c", "most valuable first: " .. tostring(firstRow.children[2].text))
+local rowName = firstRow.children[2]
+check(rowName.type == "InteractiveLabel", "item names can be hovered and clicked")
+rowName:Fire("OnEnter")
+check(GameTooltip.link == "item:1002" and GameTooltip.owner == rowName.frame, "hovering an item shows its tooltip")
+rowName:Fire("OnLeave")
+firstRow.children[1]:Fire("OnClick", "LeftButton")
+check(M.chatLink == LinkFor(1002), "clicking the icon passes the item link on, so shift-click puts it in chat")
+M.chatLink = nil
+rowName:Fire("OnClick", "LeftButton")
+check(M.chatLink == LinkFor(1002), "and the name too")
+L.Events.NotifyLoot(LinkFor(1005), 1)
+check(#list.children == 3, "new loot appears while the window is open")
+L.Session.RecordMoney(500)
+check(LootiSession.money == 500 and total.text == "Value: 1956c", "money is counted but left out by default")
+check(moneyBox.type == "CheckBox" and moneyBox.value == false, "money tickbox starts off")
+moneyBox:Fire("OnValueChanged", true)
+check(LootiSession.includeMoney and total.text == "Value: 2456c", "ticking adds money to the total, same wording")
+check(list.children[1].text == "Money looted: 500c" and #list.children == 4, "money line at the top of the list")
+moneyBox:Fire("OnValueChanged", false)
+check(total.text == "Value: 1956c" and #list.children == 3, "unticking goes back to items only")
+-- input: nothing
+-- output: the item names in the list, in order
+local function Order()
+    local names = {}
+    for _, row in ipairs(list.children) do names[#names + 1] = row.children[2].text:match("^(.-) x") end
+    return table.concat(names, ", ")
+end
+check(sortBy.type == "Dropdown" and sortBy.value == "total" and Order() == "Tigerseye, Broken Fang, Hated But Wanted", "sorted by total value by default: " .. Order())
+sortBy:Fire("OnValueChanged", "quantity")
+check(LootiSession.sortBy == "quantity" and Order() == "Tigerseye, Broken Fang, Hated But Wanted", "by quantity: " .. Order())
+sortBy:Fire("OnValueChanged", "rarity")
+check(Order() == "Tigerseye, Hated But Wanted, Broken Fang", "by rarity: " .. Order())
+L.Events.NotifyLoot(LinkFor(1001), 40)
+sortBy:Fire("OnValueChanged", "unit")
+check(Order() == "Tigerseye, Broken Fang, Hated But Wanted", "by price each, whatever the count: " .. Order())
+sortBy:Fire("OnValueChanged", "quantity")
+check(Order() == "Broken Fang, Tigerseye, Hated But Wanted", "by quantity after more fangs: " .. Order())
+sortBy:Fire("OnValueChanged", "total")
+newSession.scripts.OnClick(newSession)
+check(LootiSession.items[1002] ~= nil, "nothing cleared before confirming")
+StaticPopupDialogs.LOOTI_SESSION_CLEAR.OnAccept()
+check(next(LootiSession.items) == nil and LootiSession.money == 0 and total.text == "Value: 0c", "new session clears items, money and total")
+check(list.children[1].text == L.Text.SESSION_EMPTY, "empty list says so")
+closeCross.scripts.OnClick(closeCross)
+check(not L.Session.IsOpen() and not closeCross.shown and not newSession.shown, "the close cross closes the window and puts its buttons away")
+print("Session window look")
+created = {}
+L.Session.Open()
+local look = created[1].frame
+local fader
+for _, f in ipairs(allFrames) do if f.scripts and f.scripts.OnUpdate and f ~= look then fader = f end end
+check(look.backdrop[4] == 1 and look.border[4] == 1, "solid background and border by default")
+local header = CreateFrame("Texture"); header.kind, header.layer = "Texture", "OVERLAY"
+header:SetPoint("TOP", 0, 12); header.points[1][2] = look
+look.regions = { header }
+local cross
+for _, f in ipairs(allFrames) do if f.template == "UIPanelCloseButton" then cross = f end end
+LootiConfig.sessionBackgroundAlpha, LootiConfig.sessionBorder = 0.4, false
+L.Session.ApplyLook()
+check(look.backdrop[4] == 0.4 and look.border[4] == 0, "background opacity and border follow the settings")
+local function Last(f) return f.points[#f.points] end
+check(not header.shown and Last(header)[3] == 2 and Last(cross)[4] == -4 and Last(cross)[5] == -4, "without the border, the header hides and the title and close cross come in")
+fader.scripts.OnUpdate(fader, 4)
+check(look:GetAlpha() == 1, "no fade before the delay")
+fader.scripts.OnUpdate(fader, 2)
+fader.scripts.OnUpdate(fader, 2)
+check(look:GetAlpha() == 0.3, "fades to the set opacity after 5 s away")
+look.mouseOver = true
+fader.scripts.OnUpdate(fader, 0.1)
+check(look:GetAlpha() == 1, "the mouse brings it straight back")
+look.mouseOver = nil
+LootiConfig.sessionFade = false
+fader.scripts.OnUpdate(fader, 10)
+check(look:GetAlpha() == 1, "no fading when turned off")
+created[1]:Hide()
+check(look.backdrop[4] == 1 and look.border[4] == 1 and look:GetAlpha() == 1 and fader.scripts.OnUpdate == nil, "the frame goes back to AceGUI as it was")
+LootiConfig.sessionBackgroundAlpha, LootiConfig.sessionBorder, LootiConfig.sessionFade = 1, true, true
+
+print("Session bar")
+local function Login()
+    for _, f in ipairs(allFrames) do
+        if f.events and f.events.PLAYER_LOGIN and f.scripts and f.scripts.OnEvent then f.scripts.OnEvent(f, "PLAYER_LOGIN") end
+    end
+end
+created = {}
+L.Session.Open()
+check(LootiSession.shown, "opening is remembered")
+local minimise
+for _, f in ipairs(allFrames) do if f.scripts and f.scripts.OnClick == L.Session.Minimise then minimise = f end end
+check(minimise and minimise.shown, "a minimise button sits in the title bar")
+L.Events.NotifyLoot(LinkFor(1002), 2)
+local openWindow = created[#created]
+for _, w in ipairs(created) do if w.type == "Frame" then openWindow = w end end
+openWindow.frame.top, openWindow.frame.left = 700, 120
+minimise.scripts.OnClick(minimise)
+local barFrame
+for _, f in ipairs(allFrames) do if f.maximise then barFrame = f end end
+check(not L.Session.IsOpen() and barFrame and barFrame.shown and LootiSession.minimised, "minimising swaps the window for the bar")
+check(barFrame.text.text == "Value: 300c", "the bar shows the value: " .. tostring(barFrame.text.text))
+L.Events.NotifyLoot(LinkFor(1002), 1)
+check(barFrame.text.text == "Value: 450c", "and keeps it up to date")
+check(barFrame.backdrop[4] == 1 and barFrame.border[4] == 1, "the bar follows the session look")
+LootiConfig.sessionBorder, LootiConfig.sessionBackgroundAlpha = false, 0.5
+L.Session.ApplyLook()
+check(barFrame.backdrop[4] == 0.5 and barFrame.border[4] == 0, "background opacity and border apply to the bar too")
+LootiConfig.sessionBorder, LootiConfig.sessionBackgroundAlpha = true, 1
+local barFader
+for _, f in ipairs(allFrames) do if f.scripts and f.scripts.OnUpdate and f.events and f.events.PLAYER_LOGIN then barFader = f end end
+barFader.scripts.OnUpdate(barFader, 6); barFader.scripts.OnUpdate(barFader, 1)
+check(barFrame:GetAlpha() == 0.3, "the bar fades like the window")
+barFrame.mouseOver = true
+barFader.scripts.OnUpdate(barFader, 0.1)
+check(barFrame:GetAlpha() == 1, "and comes back under the mouse")
+barFrame.mouseOver = nil
+local barCloses = 0
+for _, f in ipairs(allFrames) do if f.template == "UIPanelCloseButton" and f.parent == barFrame then barCloses = barCloses + 1 end end
+check(barCloses == 0, "no close cross on the bar")
+local barPoint = barFrame.points[#barFrame.points]
+check(barPoint[1] == "TOPLEFT" and barPoint[4] == 120 and barPoint[5] == 700 and barFrame.w == LootiSession.window.width,
+    "the bar takes the window's place and width")
+barFrame.top, barFrame.left = 650, 90
+barFrame.scripts.OnDragStop(barFrame)
+check(LootiSession.window.top == 650 and LootiSession.window.left == 90, "moving the bar moves where the window opens")
+LootiConfig.sessionExpand = "up"
+barFrame:Hide()
+L.Session.Minimise()
+local upPoint = barFrame.points[#barFrame.points]
+check(upPoint[5] == 650 - LootiSession.window.height + 30, "opening upwards, the bar sits along the window's bottom edge")
+barFrame.bottom, barFrame.left = 100, 90
+barFrame.scripts.OnDragStop(barFrame)
+check(LootiSession.window.top == 100 + LootiSession.window.height, "and moving it keeps the window's bottom on the bar")
+LootiConfig.sessionExpand = "down"
+barFrame.grip.scripts.OnMouseDown(barFrame.grip)
+barFrame.w = 200
+barFrame.grip.scripts.OnMouseUp(barFrame.grip)
+check(LootiSession.barWidth == 200 and LootiSession.window.width ~= 200, "the corner grip saves the bar's own width")
+barFrame.shown = false
+Login()
+check(barFrame.shown and not L.Session.IsOpen(), "the next login brings the bar back, still minimised")
+barFrame.maximise.scripts.OnClick(barFrame.maximise)
+check(L.Session.IsOpen() and not barFrame.shown and not LootiSession.minimised, "maximise opens the window again")
+L.Session.Close()
+check(not L.Session.IsOpen() and not LootiSession.shown, "closing is remembered too")
+Login()
+check(not L.Session.IsOpen() and not barFrame.shown, "so a closed session stays closed at the next login")
+wipe(LootiSession.items)
+
+LootiSession.window.width, LootiSession.window.left = 500, 40
+created = {}
+L.Session.Open()
+check(created[1].status == LootiSession.window and created[1].frame.w == 500 and LootiSession.window.left == 40, "reopens at the saved size and place")
+created[1]:Hide()
 
 print(M.failures == 0 and "ALL PASSED" or (M.failures .. " FAILED"))

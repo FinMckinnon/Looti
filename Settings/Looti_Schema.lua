@@ -78,6 +78,9 @@ L.Schema = {
       options = { NONE = L.Text.OPTION_NONE, OUTLINE = L.Text.OPTION_OUTLINE,
                   THICKOUTLINE = L.Text.OPTION_THICK_OUTLINE },
       order = { "NONE", "OUTLINE", "THICKOUTLINE" } },
+    { key = "textFont", type = "select", tab = "content",
+      group = L.Text.GROUP_TEXT, label = L.Text.LABEL_TEXT_FONT, enabledBy = "showText",
+      options = L.Const.FONT_NAMES, order = L.Const.FONT_ORDER },
 
     { type = "action", tab = "layout",
       group = L.Text.GROUP_POSITION, hint = L.Text.HINT_POSITION,
@@ -121,6 +124,30 @@ L.Schema = {
       group = L.Text.GROUP_QUEUE, label = L.Text.LABEL_MOST_ON_SCREEN,
       min = 0, max = 10, step = 1, zeroLabel = L.Text.VALUE_NO_LIMIT },
 
+    { type = "action", tab = "session",
+      group = L.Text.GROUP_SESSION, hint = L.Text.HINT_SESSION,
+      label = L.Text.BUTTON_OPEN_SESSION, action = "openSession" },
+
+    { key = "sessionBackgroundAlpha", type = "range", tab = "session",
+      group = L.Text.GROUP_SESSION_LOOK, label = L.Text.LABEL_BACKGROUND_OPACITY,
+      min = 0, max = 1, step = 0.1 },
+    { key = "sessionBorder", type = "toggle", tab = "session",
+      group = L.Text.GROUP_SESSION_LOOK, label = L.Text.LABEL_SESSION_BORDER },
+    { key = "sessionExpand", type = "select", tab = "session",
+      group = L.Text.GROUP_SESSION_LOOK, label = L.Text.LABEL_SESSION_EXPAND,
+      options = { down = L.Text.OPTION_EXPAND_DOWN, up = L.Text.OPTION_EXPAND_UP },
+      order = { "down", "up" } },
+
+    { key = "sessionFade", type = "toggle", tab = "session",
+      group = L.Text.GROUP_SESSION_FADE, hint = L.Text.HINT_SESSION_FADE,
+      label = L.Text.LABEL_SESSION_FADE },
+    { key = "sessionFadeDelay", type = "range", tab = "session",
+      group = L.Text.GROUP_SESSION_FADE, label = L.Text.LABEL_SESSION_FADE_DELAY,
+      min = 1, max = 30, step = 1, unit = L.Text.UNIT_SECONDS, enabledBy = "sessionFade" },
+    { key = "sessionFadeAlpha", type = "range", tab = "session",
+      group = L.Text.GROUP_SESSION_FADE, label = L.Text.LABEL_SESSION_FADE_ALPHA,
+      min = 0, max = 1, step = 0.1, enabledBy = "sessionFade" },
+
     { type = "filterlist", tab = "filters", list = "whitelist",
       group = L.Text.LIST_WHITELIST, hint = L.Text.HINT_WHITELIST },
 
@@ -131,6 +158,8 @@ L.Schema = {
       group = L.Text.LIST_WATCHLIST, hint = L.Text.HINT_WATCHLIST },
     { key = "watchlistSound", type = "toggle", tab = "filters",
       group = L.Text.LIST_WATCHLIST, label = L.Text.LABEL_WATCH_SOUND },
+    { key = "watchlistMuteInRaid", type = "toggle", tab = "filters",
+      group = L.Text.LIST_WATCHLIST, label = L.Text.LABEL_WATCH_MUTE_RAID, enabledBy = "watchlistSound" },
     { key = "watchlistStar", type = "toggle", tab = "filters",
       group = L.Text.LIST_WATCHLIST, label = L.Text.LABEL_WATCH_STAR },
     { key = "watchlistHighlight", type = "toggle", tab = "filters",
@@ -144,6 +173,7 @@ L.SchemaTabs = {
     { value = "layout", text = L.Text.TAB_LAYOUT },
     { value = "timing", text = L.Text.TAB_TIMING },
     { value = "filters", text = L.Text.TAB_FILTERS },
+    { value = "session", text = L.Text.TAB_SESSION },
 }
 
 -- input: nothing

@@ -2,9 +2,10 @@
 ## Title: Looti
 ## Notes: Displays a notification with the item name and icon when you loot an item.
 ## Author: FinLaFin
-## Version: 4.1.4
+## Version: 4.2.0
 ## IconTexture: Interface\AddOns\Looti\Media\looti_icon.tga
 ## SavedVariables: LootiConfig, LootiFilters
+## SavedVariablesPerCharacter: LootiSession
 
 Libs/LibStub/LibStub.lua
 Libs/AceGUI-3.0/AceGUI-3.0.xml
@@ -16,8 +17,6 @@ Core/Looti_Const.lua
 Core/Looti_Util.lua
 Core/Looti_Db.lua
 Core/Looti_ItemCache.lua
-
-Features/Looti_Stubs.lua
 
 Notifications/Looti_Anchor.lua
 Notifications/Looti_Row.lua
@@ -33,5 +32,8 @@ Settings/Looti_Render.lua
 Settings/Looti_FilterGrid.lua
 Settings/Looti_FilterEditor.lua
 Settings/Looti_Panel.lua
+
+Features/Looti_Watchlist.lua
+Features/Looti_Session.lua
 
 Looti_Test.lua
