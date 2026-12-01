@@ -516,6 +516,30 @@ created[1]:Hide()
 check(look.backdrop[4] == 1 and look.border[4] == 1 and look:GetAlpha() == 1 and fader.scripts.OnUpdate == nil, "the frame goes back to AceGUI as it was")
 LootiConfig.sessionBackgroundAlpha, LootiConfig.sessionBorder, LootiConfig.sessionFade = 1, true, true
 
+print("Session pause")
+wipe(LootiSession.items)
+LootiSession.money = 0
+created = {}
+L.Session.Open()
+local pauseWindow = created[1]
+local pauseButton
+for _, f in ipairs(allFrames) do if f.normal == "Interface\\TimeManager\\PauseButton" then pauseButton = f end end
+check(pauseButton and pauseButton.shown, "a pause button sits in the title bar")
+pauseButton.scripts.OnClick(pauseButton)
+check(LootiSession.paused and pauseButton.normal == "Interface\\Buttons\\UI-SpellbookIcon-NextPage-Up" and GameTooltip.text == L.Text.BUTTON_RESUME_SESSION, "pausing swaps it for a play button")
+L.Events.NotifyLoot(LinkFor(1002), 9)
+L.Session.RecordMoney(70)
+check(next(LootiSession.items) == nil and LootiSession.money == 0, "nothing is recorded while paused")
+check(pauseWindow.children[1].text == "Value: 0c (paused)", "the total says it's paused: " .. tostring(pauseWindow.children[1].text))
+pauseButton.scripts.OnClick(pauseButton)
+L.Events.NotifyLoot(LinkFor(1002), 8)
+check(not LootiSession.paused and LootiSession.items[1002].count == 8 and pauseWindow.children[1].text == "Value: 1200c", "resuming records again")
+L.Session.SetPaused(true)
+L.Session.Clear()
+StaticPopupDialogs.LOOTI_SESSION_CLEAR.OnAccept()
+check(not LootiSession.paused and next(LootiSession.items) == nil, "a new session starts recording")
+L.Session.Close()
+
 print("Session bar")
 local function Login()
     for _, f in ipairs(allFrames) do

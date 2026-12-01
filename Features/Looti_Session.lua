@@ -11,6 +11,9 @@ local REFRESH_ATLAS = "UI-RefreshButton"
 local REFRESH_TEXTURE = "Interface\\Buttons\\UI-RefreshButton"
 local REFRESH_SIZE = 16
 local MINIMISE_TEXTURE = "Interface\\Buttons\\UI-MinusButton-Up"
+-- The stopwatch's own pause and play icons.
+local PAUSE_TEXTURE = "Interface\\TimeManager\\PauseButton"
+local RESUME_TEXTURE = "Interface\\Buttons\\UI-SpellbookIcon-NextPage-Up"
 local MAXIMISE_TEXTURE = "Interface\\Buttons\\UI-PlusButton-Up"
 
 -- The minimised bar: just the value and a maximise button, where the window's
@@ -87,7 +90,8 @@ local function SortedEntries()
 end
 
 -- input: nothing
--- output: the total line, "Value: 12g 30s", money included when ticked
+-- output: the total line, "Value: 12g 30s", money included when ticked, and
+--         marked when recording is paused
 -- Adds up the session for the window and the minimised bar.
 local function TotalText()
     local total = LootiSession.includeMoney and LootiSession.money or 0
@@ -95,7 +99,12 @@ local function TotalText()
         total = total + entry.value
     end
 
-    return L.Text.SESSION_TOTAL:format(C_CurrencyInfo.GetCoinTextureString(total))
+    local text = L.Text.SESSION_TOTAL:format(C_CurrencyInfo.GetCoinTextureString(total))
+    if LootiSession.paused then
+        text = text .. " " .. L.Text.SESSION_PAUSED
+    end
+
+    return text
 end
 
 -- input: nothing
@@ -147,7 +156,7 @@ end
 -- can't be sold, such as quest items, are left out.
 function L.Session.Record(link, quantity)
     local itemID = L.ItemCache.ItemID(link)
-    if not itemID then
+    if not itemID or LootiSession.paused then
         return
     end
 
@@ -169,23 +178,38 @@ end
 -- output: nothing
 -- Adds looted money to the session.
 function L.Session.RecordMoney(copper)
+    if LootiSession.paused then
+        return
+    end
+
     LootiSession.money = LootiSession.money + copper
     Refresh()
 end
 
 -- input: nothing
 -- output: nothing
--- Empties the session after the player confirms.
+-- Empties the session after the player confirms, and starts recording again.
 function L.Session.Clear()
     L.Popup.Confirm(CLEAR_DIALOG, L.Text.SESSION_CLEAR_TITLE, L.Text.SESSION_CLEAR_MESSAGE, function()
         wipe(LootiSession.items)
         LootiSession.money = 0
-        Refresh()
+        L.Session.SetPaused(false)
     end)
 end
 
+-- input: true to stop recording loot, false to record again
+-- output: nothing
+-- Pauses or resumes the session, and shows which on the pause button and total.
+function L.Session.SetPaused(paused)
+    LootiSession.paused = paused
+    if titleButtons then
+        titleButtons.pause:SetNormalTexture(paused and RESUME_TEXTURE or PAUSE_TEXTURE)
+    end
+    Refresh()
+end
+
 -- input: nothing
--- output: the close cross, new session and minimise buttons
+-- output: the close cross, new session, pause and minimise buttons
 -- Builds the title bar buttons once. They are our own frames, shared by each
 -- session window, because AceGUI hands its frames on to other addons.
 local function TitleButtons()
@@ -222,14 +246,31 @@ local function TitleButtons()
         GameTooltip:Hide()
     end)
 
-    titleButtons = { close = close, reset = reset, minimise = minimise }
+    local pause = CreateFrame("Button", nil, UIParent)
+    pause:SetSize(REFRESH_SIZE, REFRESH_SIZE)
+    pause:SetNormalTexture(LootiSession.paused and RESUME_TEXTURE or PAUSE_TEXTURE)
+    pause:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
+    pause:SetScript("OnClick", function(self)
+        L.Session.SetPaused(not LootiSession.paused)
+        self:GetScript("OnEnter")(self)
+    end)
+    pause:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(LootiSession.paused and L.Text.BUTTON_RESUME_SESSION or L.Text.BUTTON_PAUSE_SESSION)
+        GameTooltip:Show()
+    end)
+    pause:SetScript("OnLeave", function()
+        GameTooltip:Hide()
+    end)
+
+    titleButtons = { close = close, reset = reset, pause = pause, minimise = minimise }
 
     return titleButtons
 end
 
 -- input: the session window, or nil to put the buttons away
 -- output: nothing
--- Pins the close cross and the new session button to the window's top right.
+-- Pins the title bar buttons to the window's top right.
 local function AttachTitleButtons(target)
     local buttons = TitleButtons()
     for _, button in pairs(buttons) do
@@ -242,7 +283,8 @@ local function AttachTitleButtons(target)
         local offset = CLOSE_OFFSET[LootiConfig.sessionBorder and "border" or "bare"]
         buttons.close:SetPoint("TOPRIGHT", target.frame, "TOPRIGHT", offset, offset)
         buttons.reset:SetPoint("RIGHT", buttons.close, "LEFT", -2, 0)
-        buttons.minimise:SetPoint("RIGHT", buttons.reset, "LEFT", -4, 0)
+        buttons.pause:SetPoint("RIGHT", buttons.reset, "LEFT", -4, 0)
+        buttons.minimise:SetPoint("RIGHT", buttons.pause, "LEFT", -4, 0)
         for _, button in pairs(buttons) do
             button:SetFrameLevel(target.frame:GetFrameLevel() + 5)
         end

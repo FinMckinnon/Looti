@@ -26,6 +26,8 @@ L.Text = {
     BUTTON_RESET_POSITION = "Reset position",
     BUTTON_OPEN_SESSION = "Open session window",
     BUTTON_NEW_SESSION = "Start new session",
+    BUTTON_PAUSE_SESSION = "Pause recording loot",
+    BUTTON_RESUME_SESSION = "Resume recording loot",
 
     -- Chat messages
     MSG_SAVED = "Looti settings saved.",
@@ -178,6 +180,7 @@ L.Text = {
     SESSION_TITLE = "Looti Session",
     SESSION_TOTAL = "Value: %s",
     SESSION_MONEY = "Money looted: %s",
+    SESSION_PAUSED = "(paused)",
     LABEL_SESSION_SORT = "Sort by",
     SORT_TOTAL = "Total value",
     SORT_UNIT = "Price each",

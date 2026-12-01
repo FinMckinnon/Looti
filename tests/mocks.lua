@@ -36,6 +36,8 @@ local function Region(kind, parent)
     function r:GetTop() return self.top end
     function r:GetLeft() return self.left end
     function r:GetBottom() return self.bottom end
+    function r:SetNormalTexture(t) self.normal = t end
+    function r:GetScript(name) return self.scripts and self.scripts[name] end
     function r:IsMouseOver() return self.mouseOver end
     function r:SetBackdropColor(...) self.backdrop = { ... } end
     function r:SetBackdropBorderColor(...) self.border = { ... } end

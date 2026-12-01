@@ -109,6 +109,7 @@ To install Looti, download **Looti.zip** then place it into your Addons folder f
 - <span style="font-size: 14px;"><strong>Loot List</strong>: Open it from the settings or type <strong>/lootisession</strong>. Every item this character loots that sells to a vendor is listed with its count and value. Sort it by total value, price each, quantity or rarity, hover an item for its tooltip, or shift-click it into chat.</span>
 - <span style="font-size: 14px;"><strong>Gold Total</strong>: The value of the whole list sits at the top. Tick <strong>Include money looted</strong> to add the gold you picked up.</span>
 - <span style="font-size: 14px;"><strong>Start New Session</strong>: The list is kept between logins until you press the refresh button at the top of the window.</span>
+- <span style="font-size: 14px;"><strong>Pause</strong>: Stop recording with the pause button, say for the run back from a dungeon, and press play to carry on.</span>
 - <span style="font-size: 14px;"><strong>Window Look</strong>: On the Session tab of /looti, set the background opacity, turn the Blizzard border off, and fade the window when your mouse is away. It opens where you left it, at the size you left it.</span>
 - <span style="font-size: 14px;"><strong>Minimise</strong>: Shrink the window to a small bar that just shows the value, and expand it again when you need the list. The bar uses the same opacity, border and fade settings, and the window can open downwards or upwards from it. Open, closed or minimised, it stays that way after you log out.</span>
 

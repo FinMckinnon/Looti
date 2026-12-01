@@ -107,7 +107,7 @@ function L.Db.Load()
     LootiConfig = L.Util.ApplyDefaults(LootiConfig, L.Db.ConfigDefault)
     LootiFilters = L.Util.ApplyDefaults(LootiFilters, L.Db.NewFilters())
     LootiSession = L.Util.ApplyDefaults(LootiSession, { items = {}, money = 0, includeMoney = false, sortBy = "total", window = {},
-        shown = false, minimised = false })
+        shown = false, minimised = false, paused = false })
 
     if tooOld then
         -- Settings only. Filter lists are hand-curated and survive the upgrade.
